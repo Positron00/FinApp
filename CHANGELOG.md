@@ -19,6 +19,8 @@ All notable changes to PayRun are documented in this file. The format is based o
 - `dnspython` 2.9.2 (CVE-2026-128089) and OpenTelemetry Python 1.45.2 / 0.66b2 (CVE-2026-126360) (C81).
 - Two Debian 13 OpenSSL QUIC findings with no fixed version (CVE-2026-107494, CVE-2026-124709) are
   accepted for the image gate until 2026-12-31; no service uses QUIC (C82).
+- `cross-spawn` 7.1.2 (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f), through a
+  dated exception to the two-week rule, and Next.js 16.4.6 (seven moderate advisories) (C83).
 
 ### Fixed
 

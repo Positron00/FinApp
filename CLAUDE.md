@@ -82,7 +82,8 @@ Details and per-suite pytest commands: [docs/TESTING.md](docs/TESTING.md).
 ## Toolchain pins and quirks
 
 - **Two-week rule:** `pyproject.toml` `[tool.uv] exclude-newer` (`"14 days"`, rolling; C80) and `pnpm-workspace.yaml`
-  `minimumReleaseAge` only allow releases at least 14 days old.
+  `minimumReleaseAge` only allow releases at least 14 days old. An exception for a security fix goes in
+  `minimumReleaseAgeExclude` with a C entry and a removal date (C83: `cross-spawn` until 2026-12-13).
 - **pnpm 10.34.9**, not 12: corepack 0.31 can't load pnpm 12's ES-module entry point.
 - **TypeScript 6.0.3**, not 7: typescript-eslint 8.72 requires TypeScript below 6.1.
 - **Node:** 24 in CI and locally (`.nvmrc`); `engines` is `^22.22.2 || ^24.15.0 || >=26` because
@@ -109,6 +110,6 @@ Details and per-suite pytest commands: [docs/TESTING.md](docs/TESTING.md).
 ## Where the status lives
 
 - Task status: [docs/specs/payrun-0.1/tasks.md](docs/specs/payrun-0.1/tasks.md) (Status column).
-- Decisions and measurements: the C and R tables in the spec README (latest: C82).
+- Decisions and measurements: the C and R tables in the spec README (latest: C83).
 - Plan status line and dated checks: [docs/plan/architecture-plan.md](docs/plan/architecture-plan.md) §18.
 - Release notes: [CHANGELOG.md](CHANGELOG.md).

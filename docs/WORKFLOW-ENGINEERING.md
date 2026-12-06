@@ -67,7 +67,8 @@ Two toolchain rules catch newcomers (details in
 [CLAUDE.md](../CLAUDE.md#toolchain-pins-and-quirks)):
 
 - **The two-week rule.** `[tool.uv] exclude-newer` in `pyproject.toml` and `minimumReleaseAge`
-  in `pnpm-workspace.yaml` only admit releases at least 14 days old.
+  in `pnpm-workspace.yaml` only admit releases at least 14 days old. A security fix that can't wait
+  gets a dated `minimumReleaseAgeExclude` entry and a C decision (C83).
 - **Use `127.0.0.1`, never `localhost`**, for the web origin: the BFF checks the `Origin` of
   every mutation against `PUBLIC_BASE_URL` (spec C12).
 
