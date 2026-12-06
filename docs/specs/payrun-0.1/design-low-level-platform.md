@@ -219,6 +219,8 @@ packages:
   - "apps/*"
   - "packages/*"
 minimumReleaseAge: 20160   # minutes: the two-week rule (C58)
+minimumReleaseAgeExclude: [cross-spawn]   # dated security exception (C83), removed after 2026-12-13
+overrides: { "cross-spawn@>=7.0.0 <7.1.2": "^7.1.2" }   # security floor (C83)
 ```
 
 Root `package.json`: `"private": true`, `"packageManager": "pnpm@<pinned>"` (corepack), `"engines": {"node": ">=22"}` (CI pins Node 24 LTS through `.nvmrc`; README toolchain notes), scripts `lint`, `format:check` (`prettier --check .`), `typecheck`, `test` delegating with `pnpm -r`.
