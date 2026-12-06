@@ -41,18 +41,22 @@ async def test_republished_event_racing_a_live_consumer(
     gate = asyncio.Event()
     held = asyncio.Event()
     calls: list[str | None] = []
-    payroll = runtime(live).payroll
-    original: Callable[..., Awaitable[Instruction]] = payroll.get_instruction
+    # Both consumers share the group, and Redis hands A to whichever XREADGROUP arrives first, so
+    # the hold is installed on both: whichever consumer takes A holds it after its instruction
+    # check. (Patching only one flaked on slow runners when the other consumer won A.)
+    for app in (live, other):
+        payroll = runtime(app).payroll
+        original: Callable[..., Awaitable[Instruction]] = payroll.get_instruction
 
-    async def hold_first(*args: Any, **kwargs: Any) -> Instruction:
-        ins = await original(*args, **kwargs)
-        calls.append(kwargs.get("request_id"))
-        if len(calls) == 1:
-            held.set()
-            await gate.wait()
-        return ins
+        async def hold_first(*args: Any, _original: Any = original, **kwargs: Any) -> Instruction:
+            ins: Instruction = await _original(*args, **kwargs)
+            calls.append(kwargs.get("request_id"))
+            if len(calls) == 1:
+                held.set()
+                await gate.wait()
+            return ins
 
-    payroll.get_instruction = hold_first  # type: ignore[method-assign]
+        payroll.get_instruction = hold_first  # type: ignore[method-assign]
     run = await stack.approved_run([ACCOUNT])
     await asyncio.wait_for(held.wait(), 20)
     [(_, fields)] = await stack.entries()
