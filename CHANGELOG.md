@@ -26,6 +26,8 @@ All notable changes to PayRun are documented in this file. The format is based o
 
 - A pycommon gauge unit test no longer depends on garbage-collection timing, and Dependabot no longer
   mistakes the `pycommon` workspace member for a PyPI package (C81).
+- The payout-worker re-publish race test no longer depends on which of its two consumers Redis
+  hands the first event to; it timed out on slow CI runners when the unpatched one won.
 
 ## [0.1.0] - 2026-11-11
 
