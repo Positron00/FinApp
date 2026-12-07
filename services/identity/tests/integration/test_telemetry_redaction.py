@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID
 
@@ -84,14 +85,27 @@ def _otel_log_text(otel: OtelMemory) -> str:
     return "\n".join(out)
 
 
+def _outbox_drained(admin_db: Any) -> Callable[[], Awaitable[bool]]:
+    """True once identity's email outbox has no pending row (every queued email is sent)."""
+
+    async def drained() -> bool:
+        pending = await admin_db.fetchval(
+            "SELECT count(*) FROM identity.email_outbox WHERE status = 'pending'"
+        )
+        return bool(pending == 0)
+
+    return drained
+
+
 async def _reset_and_admin_flow(
     h: Harness, smtp_server: FakeSmtp, admin: UUID, user_id: str, headers: dict[str, str]
 ) -> str:
     """The F1 part of the scenario: reset (bad, then good confirm), role change, self-PATCH
     refusal and deactivation. Returns the reset token."""
+    sent = len(smtp_server.messages)  # 1 or 2: see the invite step
     assert (await h.reset_request(INVITEE)).status_code == 202
-    await wait_until(lambda: len(smtp_server.messages) == 2)
-    reset_token = token_in(smtp_server.messages[1])
+    await wait_until(lambda: len(smtp_server.messages) == sent + 1)
+    reset_token = token_in(smtp_server.messages[-1])
     assert (await h.reset_confirm(reset_token[:-1], RESET_PW)).status_code == 400
     assert (await h.reset_confirm(reset_token, RESET_PW)).status_code == 200
     r = await h.client.patch(
@@ -136,8 +150,12 @@ async def test_no_secret_reaches_logs_or_spans(
             f"/v1/invites/{r.json()['pending_invite_id']}/resend", headers=headers
         )
         assert r.status_code == 200
-        await wait_until(lambda: len(smtp_server.messages) == 1)
-        token = token_in(smtp_server.messages[0])
+        # The relay polls every 50 ms, so the first invite's email may already be out before the
+        # resend revokes it (then two emails arrive, the first with a dead token). Resend cancels
+        # the old email in the same transaction, so once nothing is pending the newest message
+        # holds the live token. (Waiting for exactly one message flaked on slow CI runners.)
+        await wait_until(_outbox_drained(admin_db))
+        token = token_in(smtp_server.messages[-1])
         web = h.web_headers()
         jwts.append(web["Authorization"].removeprefix("Bearer "))
         r = await h.client.post(

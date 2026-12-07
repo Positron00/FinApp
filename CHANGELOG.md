@@ -31,6 +31,9 @@ All notable changes to PayRun are documented in this file. The format is based o
 - The e2e "identity down" journey cuts identity at a new Toxiproxy proxy instead of stopping the
   container. Restarting a container changed the runner's network interfaces, and Chromium aborted
   the next test's page load with `net::ERR_NETWORK_CHANGED` (C84).
+- The identity telemetry-redaction test no longer assumes the first invite email is still queued
+  when the invite is resent; on slow runners the relay had already sent it, and the test accepted
+  its revoked token.
 
 ## [0.1.0] - 2026-11-11
 
