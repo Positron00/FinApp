@@ -1904,6 +1904,7 @@ services:
   web:
     environment:
       PAYROLL_BASE_URL: http://toxiproxy:18001
+      IDENTITY_BASE_URL: http://toxiproxy:18003      # C84
       REDIS_HOST: toxiproxy                          # C1/C12 names; no REDIS_URL
       REDIS_PORT: "16379"
       BFF_RATE_LIMIT_SESSION: "1000000"
@@ -1926,7 +1927,7 @@ services:
 ```
 
 - Migrations, the exporters and `bootstrap-owner` keep direct connections, so a toxic never breaks start-up or monitoring.
-- Web → identity stays direct; the "identity down at login" smoke test stops the `identity` container instead (plan §12.1 row "identity down").
+- Web → identity goes through the `identity` proxy (C84). The e2e "identity down" journey disables that proxy instead of stopping the container: a container start or stop changes the host's network interfaces, and Chromium aborts in-flight page loads with `net::ERR_NETWORK_CHANGED`. The resilience smoke test (plan §12.1 row "identity down") has no browser and still stops the `identity` container, so it also covers losing the process.
 - An integration test in identity and web proves the production limits still lock out (plan §2.2); the raised values exist only in this file.
 
 **`toxiproxy.json`:**
@@ -1936,11 +1937,12 @@ services:
   {"name": "postgres",  "listen": "0.0.0.0:15432", "upstream": "postgres:5432",  "enabled": true},
   {"name": "redis",     "listen": "0.0.0.0:16379", "upstream": "redis:6379",     "enabled": true},
   {"name": "payroll",   "listen": "0.0.0.0:18001", "upstream": "payroll:8000",   "enabled": true},
-  {"name": "bank-stub", "listen": "0.0.0.0:18002", "upstream": "bank-stub:8000", "enabled": true}
+  {"name": "bank-stub", "listen": "0.0.0.0:18002", "upstream": "bank-stub:8000", "enabled": true},
+  {"name": "identity",  "listen": "0.0.0.0:18003", "upstream": "identity:8000",  "enabled": true}
 ]
 ```
 
-`toxiproxy` depends on postgres and redis only; the `payroll` and `bank-stub` proxies resolve their
+`toxiproxy` depends on postgres and redis only; the `payroll`, `bank-stub` and `identity` proxies resolve their
 upstreams lazily per connection, so there is no start-up cycle with services that depend on it.
 `tests/resilience` reset all toxics in teardown through the API on `TOXIPROXY_PORT`.
 

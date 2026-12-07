@@ -359,7 +359,8 @@ def test_rendered_secrets_come_from_env(full: Config, dotenv: dict[str, str]) ->
 # -------------------------------------------------------------------------- compose.test.yaml
 def test_override_routes_runtime_traffic_through_toxiproxy(base: Config, full: Config) -> None:
     """Platform LLD §7.4: runtime DB and Redis traffic (and worker -> payroll, worker -> bank,
-    web -> payroll) goes through Toxiproxy with the test profile; base traffic is direct."""
+    web -> payroll, web -> identity; C84) goes through Toxiproxy with the test profile; base
+    traffic is direct."""
     for name in ("identity", "payroll", "payout-worker"):
         env = _env(full, name)
         assert {k: env[k] for k in (*VIA_TOXIPROXY, *REDIS_VIA_TOXIPROXY)} == {
@@ -374,7 +375,7 @@ def test_override_routes_runtime_traffic_through_toxiproxy(base: Config, full: C
     assert worker["BANK_BASE_URL"] == "http://toxiproxy:18002"
     web = _env(full, "web")
     assert web["PAYROLL_BASE_URL"] == "http://toxiproxy:18001"
-    assert web["IDENTITY_BASE_URL"] == "http://identity:8000"  # identity-down stops the container
+    assert web["IDENTITY_BASE_URL"] == "http://toxiproxy:18003"  # e2e identity down (C84)
     assert {k: web[k] for k in REDIS_VIA_TOXIPROXY} == REDIS_VIA_TOXIPROXY
     for name in APP_SERVICES:
         env = _env(base, name)
@@ -421,7 +422,8 @@ def test_override_changes_nothing_else(base: Config, full: Config) -> None:
     allowed = {
         *VIA_TOXIPROXY, *REDIS_VIA_TOXIPROXY, "SERVICE_RATE_LIMIT_USER",
         "SERVICE_RATE_LIMIT_WORKER", "AUTH_LOGIN_LIMIT_ACCOUNT", "AUTH_LOGIN_LIMIT_IP",
-        "PAYOUT_PAYROLL_BASE_URL", "BANK_BASE_URL", "PAYROLL_BASE_URL", "BANK_STUB_FAILURE_RATE",
+        "PAYOUT_PAYROLL_BASE_URL", "BANK_BASE_URL", "PAYROLL_BASE_URL", "IDENTITY_BASE_URL",
+        "BANK_STUB_FAILURE_RATE",
         "BFF_RATE_LIMIT_SESSION", "BFF_RATE_LIMIT_IP",
     }  # fmt: skip
     for name in base["services"]:

@@ -1,9 +1,10 @@
 # Test override (platform LLD §7.4): used by scripts/stack.sh when the `test` profile is on.
 # - Publishes the service, Tempo, Loki, Prometheus, Alertmanager, alert-sink and Toxiproxy ports on
 #   127.0.0.1 at the APP_PORT_BASE offsets, for host-run tests (Schemathesis, trace test, faults).
-# - Routes runtime DB and Redis traffic (and web/worker -> payroll, worker -> bank) through Toxiproxy.
-#   Migrations, bootstrap-owner and the exporters keep direct connections, so a toxic never breaks
-#   start-up or monitoring. Web -> identity stays direct (identity-down tests stop the container).
+# - Routes runtime DB and Redis traffic (and web/worker -> payroll, worker -> bank, web -> identity)
+#   through Toxiproxy. Migrations, bootstrap-owner and the exporters keep direct connections, so a
+#   toxic never breaks start-up or monitoring. The e2e "identity down" test disables the identity
+#   proxy rather than stopping the container (C84).
 # - Raises the rate limits only (plan §12). Payout timing stays at production values (C53).
 x-limits-raised: &limits-raised
   SERVICE_RATE_LIMIT_USER: "1000000"
@@ -50,6 +51,7 @@ services:
   web:
     environment:
       PAYROLL_BASE_URL: http://toxiproxy:18001
+      IDENTITY_BASE_URL: http://toxiproxy:18003 # C84
       REDIS_HOST: toxiproxy # C1/C12 names; no REDIS_URL
       REDIS_PORT: "16379"
       BFF_RATE_LIMIT_SESSION: "1000000"
