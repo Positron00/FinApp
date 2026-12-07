@@ -1,4 +1,4 @@
-"""deploy/compose/toxiproxy.json matches compose.test.yaml (platform LLD §6.2, §7.4; C46)."""
+"""deploy/compose/toxiproxy.json matches compose.test.yaml (platform LLD §6.2, §7.4; C46, C84)."""
 
 from __future__ import annotations
 
@@ -13,10 +13,11 @@ EXPECTED = {
     "redis": ("0.0.0.0:16379", "redis:6379"),
     "payroll": ("0.0.0.0:18001", "payroll:8000"),
     "bank-stub": ("0.0.0.0:18002", "bank-stub:8000"),
+    "identity": ("0.0.0.0:18003", "identity:8000"),  # web -> identity (C84)
 }
 
 
-def test_exactly_the_four_proxies() -> None:
+def test_exactly_the_five_proxies() -> None:
     proxies = json.loads((COMPOSE / "toxiproxy.json").read_text())
     assert {p["name"]: (p["listen"], p["upstream"]) for p in proxies} == EXPECTED
     assert all(p["enabled"] for p in proxies)

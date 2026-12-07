@@ -28,6 +28,9 @@ All notable changes to PayRun are documented in this file. The format is based o
   mistakes the `pycommon` workspace member for a PyPI package (C81).
 - The payout-worker re-publish race test no longer depends on which of its two consumers Redis
   hands the first event to; it timed out on slow CI runners when the unpatched one won.
+- The e2e "identity down" journey cuts identity at a new Toxiproxy proxy instead of stopping the
+  container. Restarting a container changed the runner's network interfaces, and Chromium aborted
+  the next test's page load with `net::ERR_NETWORK_CHANGED` (C84).
 
 ## [0.1.0] - 2026-11-11
 

@@ -1,5 +1,6 @@
 """identity down at login (HLD §4 row "identity down"; plan §12.1, PR fault smoke; platform LLD
-§7.4: web -> identity stays direct, so the test stops the container; PAY-602, PAY-605).
+§7.4: web -> identity goes through Toxiproxy (C84), but this test has no browser, so it stops the
+container to cover losing the process; PAY-602, PAY-605).
 
 Expected: sign-in through the BFF gets 503 ``service_unavailable`` in the PAY-602 error format,
 the BFF logs ``bff.upstream_error`` and its identity breaker opens (``circuit_breaker_state`` 2

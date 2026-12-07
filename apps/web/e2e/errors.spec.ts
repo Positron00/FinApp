@@ -1,7 +1,6 @@
 import { apiFetch, expect, test, watchCsp } from "./fixtures";
 import { accountNumber, errorCode, ROUTING, uniqueEmail } from "./helpers/api";
 import { baseUrl, need } from "./helpers/env";
-import { startService, stopService } from "./helpers/stack";
 import { resetProxies, setProxyEnabled } from "./helpers/toxiproxy";
 import { alertWith } from "./helpers/ui";
 
@@ -53,8 +52,11 @@ test.describe("@journeys errors", () => {
   });
 
   test.describe("identity down", () => {
+    // Identity is cut at its Toxiproxy proxy, not by stopping the container: a container start
+    // or stop changes the host's network interfaces, and Chromium then aborts the next page's
+    // in-flight chunk loads with net::ERR_NETWORK_CHANGED, so the page never hydrates (C84).
     test.afterAll(async ({ browser }) => {
-      startService("identity");
+      await resetProxies();
       // The web's identity breaker half-opens after BREAKER_RESET_S: wait until sign-in works,
       // so the next journeys start on a healthy stack.
       const ctx = await browser.newContext({ baseURL: baseUrl() });
@@ -68,7 +70,7 @@ test.describe("@journeys errors", () => {
               })
             ).status(),
           {
-            message: "sign-in works again after identity restarts",
+            message: "sign-in works again once identity is reachable",
             timeout: 90_000,
             intervals: [1_000],
           },
@@ -85,7 +87,7 @@ test.describe("@journeys errors", () => {
       // Warm the owner's session first, so its role re-check is recent (C37 grace).
       await asOwner.goto("/employees");
       await expect(asOwner.getByRole("row").nth(1)).toBeVisible();
-      stopService("identity");
+      await setProxyEnabled("identity", false);
 
       const ctx = await browser.newContext();
       const page = await ctx.newPage();
